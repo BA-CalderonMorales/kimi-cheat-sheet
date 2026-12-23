@@ -274,7 +274,7 @@ kimi -m kimi-code/k3
 /provider refresh
 ```
 
-Use `/model` to check the aliases, context limits, and effort options available from your [configured providers](https://moonshotai.github.io/kimi-code/en/configuration/providers.html) before pinning a model.
+Use `/model` to choose a model. Check context limits with your [configured providers](https://moonshotai.github.io/kimi-code/en/configuration/providers.html) before pinning a model.
 
 Subagents can run on a different, cheaper model:
 
