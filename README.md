@@ -4,11 +4,11 @@
 
 <a href="https://www.kimi.com/"><img width="1040" height="476" alt="Kimi cheat sheet" src="assets/image.png" /></a>
 
-> A working reference for **Kimi Code CLI** ([github.com/MoonshotAI/kimi-code](https://github.com/MoonshotAI/kimi-code)). Every command below was checked against Kimi Code 2.3.1 and the [official docs](https://moonshotai.github.io/kimi-code/).
+> A working reference for **Kimi Code CLI** ([github.com/MoonshotAI/kimi-code](https://github.com/MoonshotAI/kimi-code)). CLI reference checked against Kimi Code 2.11.0 and the [official docs](https://moonshotai.github.io/kimi-code/).
 
 </div>
 
-> **Kimi Code is the current CLI.** The old Python `kimi-cli` was archived in September 2026 and its final release (1.52.0) is a deprecation stub. Bare `kimi` now prints a notice and installs Kimi Code for you.
+> **Kimi Code is the current CLI.** The old Python `kimi-cli` was archived in September 2026 and its final release (1.52.0) is a deprecation stub. Running `kimi` from that stub starts the Kimi Code installer.
 >
 > - New here? Start with the [install guide](https://github.com/MoonshotAI/kimi-code#readme) and the [official docs](https://moonshotai.github.io/kimi-code/).
 > - Coming from the old CLI? See [Migrating](#migrating-from-the-old-kimi-cli) below.
@@ -17,16 +17,16 @@
 
 ```bash
 # Install (macOS/Linux, single binary, no Node required)
-curl -fsSL https://code.kimi.com/kimi-code/install.sh | bash
+curl -fsSL https://code.kimi.ai/kimi-code/install.sh | bash
 
-# Or with npm (needs Node 22.19+)
+# Or with npm (needs Node 24.15.0+)
 npm install -g @moonshot-ai/kimi-code
 
 # Or with Homebrew
 brew install kimi-code
 
 # Windows
-irm https://code.kimi.com/kimi-code/install.ps1 | iex
+irm https://code.kimi.ai/kimi-code/install.ps1 | iex
 
 # Launch and check the version
 kimi
@@ -53,13 +53,14 @@ The binary is called `kimi` whichever way you install it.
 
 ```bash
 # Install
-curl -fsSL https://code.kimi.com/kimi-code/install.sh | bash
+curl -fsSL https://code.kimi.ai/kimi-code/install.sh | bash
 
 # Verify
 kimi --version
 
 # Log in from the terminal (device-code flow, no TUI)
 kimi login
+# Optional region flag: kimi login --region global (or mainland-cn)
 
 # Or log in from inside a session with /login
 ```
@@ -116,11 +117,11 @@ kimi --add-dir /path/to/shared
 ```bash
 kimi                             # manual: ask before each risky action
 kimi --yolo                      # "Ask When Needed": routine edits and commands run, risky ones still ask
-kimi --auto                      # "Never Ask": everything runs and is decided automatically
+kimi --auto                      # "Never Ask": automate decisions except plan review in Plan mode
 kimi --plan                      # start in Plan mode
 ```
 
-Three modes, and the middle one is not what the old `--yolo` did. In Kimi Code, `--yolo` skips approval for regular tool calls but still asks about risky actions, questions, and plan exits. `--auto` skips all of it.
+With `--yolo`, risky actions, questions, and plan exits still need your input. With `--auto`, only plans in Plan mode wait for review.
 
 | Mode | Use it for |
 |---|---|
@@ -154,7 +155,7 @@ Inside a session, `/export` writes a Markdown file. `/export-debug-zip` writes t
 <details>
 <summary><strong>Slash Commands</strong></summary>
 
-Type `/` in the TUI to see the list. These are the ones in 2.3.1:
+Type `/` in the TUI to see the list. Selected commands in 2.11.0:
 
 ```bash
 # Account and configuration
@@ -172,6 +173,9 @@ Type `/` in the TUI to see the list. These are the ones in 2.3.1:
 # Session management
 /new                      # fresh session (alias: /clear)
 /sessions                 # browse and restore sessions (alias: /resume)
+/find [query]             # search this conversation in fullscreen mode
+/worktree                 # manage Git worktrees
+/import-sessions          # import recent Claude Code or Codex sessions
 /tasks                    # background task list (alias: /task)
 /fork                     # fork the session, keep this one open
 /title [text]             # show or set the session title (alias: /rename)
@@ -270,18 +274,7 @@ kimi -m kimi-code/k3
 /provider refresh
 ```
 
-| Model ID | Context | Notes |
-|---|---|---|
-| `kimi-code/k3.1-pro` | 1M | Flagship, released Oct 23 2026 |
-| `kimi-code/k3.1-pro-highspeed` | 1M | Roughly 2-3x faster than the flagship |
-| `kimi-code/k3` | 1M | K3, 2.8T params |
-| `kimi-code/k3-256k` | 256K | K3 on a smaller context budget |
-| `kimi-code/kimi-for-coding` | 1M | K2.8 Preview, the default for coding |
-| `kimi-code/kimi-for-coding-highspeed` | 256K | K2.7 Code, 5-6x faster, higher price |
-
-Effort levels are `low`, `high`, and `max` on the K3 family. K2.8 Preview defaults to `max`. K3.1 Pro rejects thinking-disabled requests.
-
-The `kimi-k2*` series is retired. Do not put it in a config.
+Use `/model` to check the aliases, context limits, and effort options available from your [configured providers](https://moonshotai.github.io/kimi-code/en/configuration/providers.html) before pinning a model.
 
 Subagents can run on a different, cheaper model:
 
@@ -403,7 +396,8 @@ kimi -p "summarize all TODO comments"
 kimi -p "list changed files" --output-format stream-json
 
 # Pipe input
-cat error.log | kimi -p "find the root cause"
+{ echo "Find the root cause:"; cat error.log; } | kimi -p --stdin
+kimi -p --file ./prompts/review.md
 
 # Redirect output
 kimi -p "generate docs" > output.md
@@ -411,7 +405,7 @@ kimi -p "generate docs" > output.md
 
 In `-p` mode no approval is requested: regular tool calls run under the `auto` policy, while static deny rules still apply. `--output-format` only works with `--prompt`, and `--prompt` cannot be combined with `--yolo`, `--auto`, or `--plan`.
 
-Exit codes are meaningful: `0` when the goal completes, `3` when it blocks, `6` when it pauses.
+Empty or whitespace-only input and unreadable prompt files return a nonzero exit code.
 
 </details>
 
@@ -490,7 +484,7 @@ kimi web rotate-token         # issue a new bearer token
 
 The server binds to loopback by default and prints a bearer token that the web UI picks up from the URL fragment. `--dangerous-bypass-auth` turns authentication off entirely. Only use that on a trusted network.
 
-`kimi server` is deprecated and prints a notice instead of running. Use `kimi web`.
+`kimi server` starts the server without opening a browser. Only the legacy `kimi server kill` subcommand is deprecated.
 
 </details>
 
@@ -537,13 +531,11 @@ Provider types are `kimi`, `anthropic`, `openai`, `openai_responses`, `google-ge
 <summary><strong>Piping and Scripting</strong></summary>
 
 ```bash
-git diff | kimi -p "create a commit message"
+{ echo "Draft a commit message:"; git diff --staged; } | kimi -p --stdin
 
-#!/bin/bash
-FILES=$(find src -name "*.py")
-echo "$FILES" | kimi -p "check for syntax errors"
+{ echo "Check these files for syntax errors:"; find src -name "*.py"; } | kimi -p --stdin
 
-cat README.md | kimi -p "extract API endpoints" | grep http
+{ echo "Extract API endpoints:"; cat README.md; } | kimi -p --stdin | grep http
 ```
 
 </details>
@@ -576,7 +568,9 @@ If your objective starts with one of those words, put `--` first:
 | `-S, --session [id]` | Resume a session; with an ID opens it, without one opens a picker |
 | `-c, --continue` | Continue the most recent session in this directory |
 | `-m, --model <model>` | Model alias for this run; defaults to `default_model` |
-| `-p, --prompt <prompt>` | Run one prompt non-interactively and print the reply |
+| `-p, --prompt [prompt]` | Supply exactly one prompt source (inline text, `--stdin`, or `--file`) |
+| `--stdin` | Read the entire prompt from standard input with `-p` |
+| `--file <path>` | Read the prompt from a UTF-8 file with `-p` |
 | `--output-format <format>` | `text` or `stream-json`; only valid with `--prompt` |
 | `-y, --yolo` | Start in Ask When Needed mode |
 | `--auto` | Start in Never Ask mode |
@@ -584,6 +578,8 @@ If your objective starts with one of those words, put `--` first:
 | `--skills-dir <dir>` | Load skills from this directory instead of the discovered ones; repeatable |
 | `--agent <name>` | Start the session with this agent |
 | `--agent-file <path>` | Load an agent definition from a Markdown file and select it |
+| `-w, --worktree [name]` | Start a new session in a fresh Git worktree. Incompatible with `--continue`, `--session`, and `--environment` |
+| `--worktree-base <ref>` | Choose a starting branch, tag, or commit for `--worktree` |
 | `--add-dir <dir>` | Add a workspace directory; repeatable |
 
 `-r` and `--resume` are hidden aliases for `--session`. `--yes` and `--auto-approve` are hidden aliases for `--yolo`.
@@ -595,7 +591,7 @@ Mutually exclusive combinations, rejected at startup: `--continue` with `--sessi
 | Command | Description |
 |---|---|
 | `kimi login` | Log in with the device-code flow |
-| `kimi doctor` | Validate `config.toml` and `tui.toml` |
+| `kimi doctor` | Check configuration or troubleshoot command resolution with `kimi doctor path` |
 | `kimi export` | Export a session as a ZIP |
 | `kimi fork` | Fork a session into a new session |
 | `kimi migrate` | Migrate data from a legacy kimi-cli install |
@@ -608,7 +604,8 @@ Mutually exclusive combinations, rejected at startup: `--continue` with `--sessi
 | `kimi vis` | Open the session visualizer |
 | `kimi app` | Open the desktop app with a new chat for this directory |
 | `kimi install-desktop` | Open the desktop app download page |
-| `kimi server` | Deprecated; prints a notice and exits |
+| `kimi server` | Start the local server without opening a browser |
+| `kimi import-sessions` | Import recent Claude Code and Codex sessions |
 
 ### Data Locations
 
@@ -713,5 +710,5 @@ MIT License. Free to use and modify.
 
 ---
 
-**Last updated: October 2026**
-**Based on**: Kimi Code CLI 2.3.1 (npm: `@moonshot-ai/kimi-code`, Homebrew: `kimi-code`)
+**Last updated: December 23, 2026**
+**Based on**: Kimi Code CLI 2.11.0 (npm: `@moonshot-ai/kimi-code`, Homebrew: `kimi-code`)
